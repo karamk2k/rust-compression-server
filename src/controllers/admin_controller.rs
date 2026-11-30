@@ -17,6 +17,7 @@ use crate::services::auth_service::AuthService;
 
 const LOGIN_PAGE_HTML: &str = include_str!("../../web/admin/login.html");
 const FILES_PAGE_HTML: &str = include_str!("../../web/admin/files.html");
+const LOGS_PAGE_HTML: &str = include_str!("../../web/admin/logs.html");
 
 #[derive(Debug, Deserialize)]
 pub struct LoginForm {
@@ -194,75 +195,13 @@ async fn read_log_tail(path: &std::path::Path, max_bytes: u64) -> std::io::Resul
     Ok(text)
 }
 
+/// Fills `web/admin/logs.html`. The raw log goes into a hidden `<pre>` that
+/// `logs.js` parses into filterable rows. File name first, body last, so log
+/// text that happens to contain a placeholder is never substituted.
 fn render_log_page(file_name: &str, body: &str) -> String {
-    format!(
-        r#"<!doctype html>
-<html>
-<head>
-    <meta charset=\"utf-8\">
-    <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">
-    <title>Logs - {}</title>
-    <style>
-        body {{
-            margin: 0;
-            font-family: \"Sora\", \"Manrope\", \"Segoe UI\", sans-serif;
-            background: #0b1220;
-            color: #dbeafe;
-        }}
-        .wrap {{
-            max-width: 1200px;
-            margin: 20px auto;
-            padding: 0 16px;
-        }}
-        .head {{
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 12px;
-        }}
-        .title {{
-            margin: 0;
-            font-size: 18px;
-            color: #93c5fd;
-        }}
-        .back {{
-            display: inline-flex;
-            text-decoration: none;
-            color: #111827;
-            background: #bfdbfe;
-            border-radius: 8px;
-            padding: 7px 11px;
-            font-weight: 600;
-            font-size: 13px;
-        }}
-        pre {{
-            margin: 0;
-            white-space: pre-wrap;
-            word-break: break-word;
-            background: #020617;
-            border: 1px solid #1e293b;
-            border-radius: 12px;
-            padding: 14px;
-            line-height: 1.35;
-            font-size: 12px;
-        }}
-    </style>
-</head>
-<body>
-    <div class=\"wrap\">
-        <div class=\"head\">
-            <h1 class=\"title\">Log Viewer: {}</h1>
-            <a class=\"back\" href=\"/admin/files\">Back</a>
-        </div>
-        <pre>{}</pre>
-    </div>
-</body>
-</html>"#,
-        escape_html(file_name),
-        escape_html(file_name),
-        escape_html(body)
-    )
+    LOGS_PAGE_HTML
+        .replace("{{FILE_NAME}}", &escape_html(file_name))
+        .replacen("{{LOG_BODY}}", &escape_html(body), 1)
 }
 
 fn escape_html(value: &str) -> String {

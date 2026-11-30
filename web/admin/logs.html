@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <title>Logs · {{FILE_NAME}} · K2K Drive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/assets/admin/streams.css">
+  <link rel="stylesheet" href="/assets/admin/logs.css">
+  <script src="/assets/admin/logs.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/admin/files#/home" aria-label="K2K Drive home">
+      <span class="mark" aria-hidden="true">K</span><span>k2k</span>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="/admin/files#/home">Home</a>
+      <a href="/admin/files#/files">Files</a>
+      <a href="/admin/files#/shared">Shared</a>
+      <a href="/admin/streams">Live</a>
+    </nav>
+    <a class="ghost button-link" href="/admin/logs/download">Download</a>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">Server logs · <span class="mono">{{FILE_NAME}}</span></div>
+        <h1>Logs</h1>
+      </div>
+      <div class="counts" id="counts" aria-live="polite"></div>
+    </div>
+
+    <div class="toolbar" role="toolbar" aria-label="Log filters">
+      <div class="levels" role="group" aria-label="Level">
+        <button type="button" class="level on" data-level="all" aria-pressed="true">All</button>
+        <button type="button" class="level" data-level="ERROR" aria-pressed="false">Errors</button>
+        <button type="button" class="level" data-level="WARN" aria-pressed="false">Warnings</button>
+        <button type="button" class="level" data-level="INFO" aria-pressed="false">Info</button>
+        <button type="button" class="level" data-level="DEBUG" aria-pressed="false">Debug</button>
+      </div>
+      <label class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="filter" type="search" placeholder="Filter lines" aria-label="Filter log lines" autocomplete="off">
+      </label>
+      <div class="toggles">
+        <label class="toggle"><input id="follow" type="checkbox"><span>Follow</span></label>
+        <label class="toggle"><input id="wrap" type="checkbox" checked><span>Wrap</span></label>
+        <button type="button" id="clear" class="danger">Clear</button>
+      </div>
+    </div>
+
+    <p id="message" class="message" role="status"></p>
+
+    <section class="log" aria-label="Log lines">
+      <div id="rows" class="rows wrap"></div>
+      <div id="empty" class="empty-log" hidden></div>
+    </section>
+
+    <button type="button" id="jump" class="jump" hidden>↓ Latest</button>
+  </main>
+
+  <dialog id="clear-dialog" aria-labelledby="clear-dialog-title">
+    <form method="dialog">
+      <h3 id="clear-dialog-title">Clear the log file?</h3>
+      <p class="dialog-text">Every line in {{FILE_NAME}} is deleted. Download it first if you might need it.</p>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" data-close>Cancel</button>
+        <button value="ok" class="danger">Clear logs</button>
+      </div>
+    </form>
+  </dialog>
+
+  <pre id="raw" hidden>{{LOG_BODY}}</pre>
+</body>
+</html>
