@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useFileDragStore } from '@/features/files/fileDrag.store'
+import { useFilesStore } from '@/features/files/files.store'
 import FolderRow from './FolderRow.vue'
 import { useFoldersStore } from './folders.store'
 import { useFolderNavigation } from './useFolderNavigation'
@@ -9,6 +10,7 @@ defineProps<{ node: TreeFolder }>()
 
 const folders = useFoldersStore()
 const drag = useFileDragStore()
+const files = useFilesStore()
 const { openFolder } = useFolderNavigation()
 </script>
 
@@ -17,7 +19,7 @@ const { openFolder } = useFolderNavigation()
     <FolderRow
       :label="node.name"
       :count="node.file_count"
-      :active="folders.currentFolderId === node.id"
+      :active="folders.currentFolderId === node.id && !files.collection"
       :drop-target="drag.dropTarget === node.id"
       @click="openFolder(node.id)"
       @dragover.prevent="drag.enter(node.id)"

@@ -142,10 +142,10 @@ Tiles (bento grid, `grid-auto-rows: 190px`, 16px gap, `--radius-lg` cards):
 - [ ] Headline: "Everything, smaller." ("smaller." in `--saved`).
 
 Backend needed (today `GET /api/files` only takes `folder_id`, `cursor`, `limit`; filtering is client-side per folder):
-- [ ] `GET /api/files` new optional query params: `kind` (image|video|audio|doc|other), `sort` (newest|largest), `created_after`, `q` (name search), `all_folders=true`. This powers Recent, Largest, the collections and palette search.
+- [x] `GET /api/files` new optional query params: `kind` (image|video|audio|doc|other), `sort` (newest|oldest|largest), `created_within_days`, `q` (name search), `shared=true`, `all_folders=true`, `offset`. This powers Recent, Largest, the collections and palette search.
 - [ ] `GET /api/files/collections` → `[{ key, label, count }]` for the collection pills (one grouped count query).
-- [ ] `GET /api/shares?active=true` → `[{ uuid, file_id, original_name, expires_at, allow_download }]`. There is currently no way to list shares.
-- [ ] (Later) `DELETE /api/shares/:uuid` to revoke a link from the Shared tile.
+- [x] `GET /api/shares` → active links `[{ uuid, file_id, folder_id, original_name, expires_at, allow_download, url }]`.
+- [x] `DELETE /api/shares/:uuid` to revoke a link (Shared screen).
 
 ---
 

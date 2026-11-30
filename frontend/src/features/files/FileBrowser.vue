@@ -2,31 +2,36 @@
 import FolderActions from '@/features/folders/FolderActions.vue'
 import FolderBreadcrumbs from '@/features/folders/FolderBreadcrumbs.vue'
 import { useFoldersStore } from '@/features/folders/folders.store'
+import { useFolderNavigation } from '@/features/folders/useFolderNavigation'
 import UploadButton from '@/features/uploads/UploadButton.vue'
 import { useFileDrop } from '@/features/uploads/useFileDrop'
-import BatchBar from './BatchBar.vue'
 import FileFilters from './FileFilters.vue'
 import FileGrid from './FileGrid.vue'
 import FileStats from './FileStats.vue'
+import { useFilesStore } from './files.store'
 
 /** Centre panel: path, title, filters and the file grid. Drop files anywhere on it. */
 const folders = useFoldersStore()
+const files = useFilesStore()
+const { openFolder } = useFolderNavigation()
 const { active: dropActive, handlers: dropHandlers } = useFileDrop()
 </script>
 
 <template>
   <section class="main card" :class="{ 'drop-active': dropActive }" v-on="dropHandlers">
     <div class="toolbar">
-      <FolderBreadcrumbs />
+      <button v-if="files.collection" class="back" @click="openFolder(folders.currentFolderId)">
+        ← Back to {{ folders.currentFolderLabel }}
+      </button>
+      <FolderBreadcrumbs v-else />
       <div class="toolbar-actions">
-        <FolderActions />
+        <FolderActions v-if="!files.collection" />
         <UploadButton />
       </div>
     </div>
 
     <FileStats />
     <FileFilters />
-    <BatchBar />
     <FileGrid />
 
     <div v-if="dropActive" class="drop-overlay" aria-live="polite">
@@ -70,6 +75,27 @@ const { active: dropActive, handlers: dropHandlers } = useFileDrop()
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.back {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.back:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 14px 14px 20px;
+    border-radius: 20px;
+  }
 }
 
 .drop-overlay {

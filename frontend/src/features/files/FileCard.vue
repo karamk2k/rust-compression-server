@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { fileKind } from '@/shared/utils/fileKind'
-import { formatBytes } from '@/shared/utils/format'
+import { formatBytes, savedPercent } from '@/shared/utils/format'
 import type { FileItem } from '@/types/api'
 import { fileUrl } from './files.api'
 import { useFileDragStore } from './fileDrag.store'
@@ -28,9 +28,7 @@ const ext = computed(() => {
     : kind.value.toUpperCase()
 })
 const savedPct = computed(() => {
-  const { original_size: o, compressed_size: c } = props.file
-  if (!o) return 0
-  return Math.max(0, Math.round((1 - c / o) * 100))
+  return savedPercent(props.file.original_size, props.file.compressed_size)
 })
 
 const menuOpen = ref(false)
@@ -57,12 +55,8 @@ function onDocClick(event: MouseEvent) {
     menuOpen.value = false
 }
 
-function onThumbnailError(event: Event) {
-  const image = event.currentTarget as HTMLImageElement
-  image.onerror = null
-  image.classList.add('thumbnail-missing')
-  image.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
-}
+/** No thumbnail (e.g. video not transcoded yet): show a tinted tile instead of a broken image. */
+const thumbFailed = ref(false)
 
 onMounted(() => document.addEventListener('click', onDocClick))
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
@@ -85,17 +79,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   >
     <div class="file-thumb" @dblclick.stop="lightbox.open(props.file.id)">
       <img
-        v-if="kind === 'image' || kind === 'video'"
+        v-if="(kind === 'image' || kind === 'video') && !thumbFailed"
         :src="fileUrl.thumbnail(props.file.id)"
-        :alt="
-          kind === 'video'
-            ? `Video thumbnail: ${props.file.original_name}`
-            : props.file.original_name
-        "
+        alt=""
         loading="lazy"
         decoding="async"
-        @error="onThumbnailError"
+        @error="thumbFailed = true"
       />
+      <div v-else-if="kind === 'video'" class="thumbnail-missing" aria-hidden="true"></div>
       <div v-else class="fallback">{{ ext }}</div>
 
       <span v-if="kind === 'video'" class="play" aria-hidden="true">
@@ -191,7 +182,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 }
 
 .thumbnail-missing {
-  background: linear-gradient(150deg, #1c2340, #111113);
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(150deg, #7a4b2e 0%, #2e1c12 100%);
 }
 
 .play {

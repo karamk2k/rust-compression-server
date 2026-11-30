@@ -1,20 +1,25 @@
 <script setup lang="ts">
-import { useFilesStore } from '@/features/files/files.store'
+import { computed } from 'vue'
 import { useRealtimeStore } from '@/shared/realtime/realtime.store'
 import AccountMenu from './AccountMenu.vue'
+import { useViewStore } from './view.store'
 
 const realtime = useRealtimeStore()
-const files = useFilesStore()
+const viewStore = useViewStore()
+
+const shortcut = computed(() =>
+  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K',
+)
 </script>
 
 <template>
   <header class="topbar">
-    <div class="brand">
+    <button class="brand" aria-label="K2K Drive home" @click="viewStore.go('home')">
       <span class="mark" aria-hidden="true">K</span>
       <span>k2k</span>
-    </div>
+    </button>
 
-    <label class="search">
+    <button class="search" aria-haspopup="dialog" @click="viewStore.paletteOpen = true">
       <svg
         width="17"
         height="17"
@@ -27,18 +32,21 @@ const files = useFilesStore()
         <circle cx="11" cy="11" r="7" />
         <path d="M20 20l-3.5-3.5" />
       </svg>
-      <input
-        v-model="files.search"
-        type="search"
-        placeholder="Search files"
-        aria-label="Search files"
-      />
-    </label>
+      <span class="placeholder">Search files or type a command</span>
+      <span class="kbd mono">{{ shortcut }}</span>
+    </button>
 
     <div class="right">
-      <span class="sync" :class="realtime.status" :title="`Realtime: ${realtime.status}`">
+      <span
+        class="sync"
+        :class="realtime.status"
+        :title="`Realtime: ${realtime.status}`"
+        role="status"
+      >
         <span class="dot" aria-hidden="true"></span>
-        {{ realtime.status === 'connected' ? 'Synced' : 'Reconnecting' }}
+        <span class="sync-label">{{
+          realtime.status === 'connected' ? 'Synced' : 'Reconnecting'
+        }}</span>
       </span>
       <AccountMenu />
     </div>
@@ -50,13 +58,12 @@ const files = useFilesStore()
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 8px 22px;
-  flex-wrap: wrap;
+  padding: 18px 0 22px;
 }
 
 .brand {
-  display: flex;
-  align-items: center;
+  padding: 0;
+  border: 0;
   gap: 10px;
   font-weight: 700;
   font-size: 18px;
@@ -79,29 +86,38 @@ const files = useFilesStore()
   max-width: 560px;
   margin: 0 auto;
   height: 46px;
-  display: flex;
-  align-items: center;
+  justify-content: flex-start;
   gap: 10px;
-  padding: 0 18px;
+  padding: 0 8px 0 18px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--hairline);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-2);
-  transition: border-color 0.15s;
+  font-size: 15px;
+  font-weight: 400;
 }
 
-.search:focus-within {
-  border-color: var(--accent);
+.search:hover {
+  border-color: var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.search input {
+.placeholder {
   flex: 1;
   min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  font-size: 15px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbd {
+  flex: none;
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.07);
+  color: #d4d4d8;
 }
 
 .right {
@@ -138,5 +154,45 @@ const files = useFilesStore()
 .sync.connected .dot {
   background: var(--ok);
   box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.18);
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    gap: 10px;
+    padding: 14px 0 16px;
+  }
+
+  .brand > span:last-child {
+    display: none;
+  }
+
+  .search {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 42px;
+    padding-left: 14px;
+    font-size: 14px;
+  }
+
+  .right {
+    flex: none;
+    gap: 8px;
+  }
+
+  .kbd {
+    display: none;
+  }
+
+  .sync {
+    padding: 6px;
+  }
+
+  .sync-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
 }
 </style>

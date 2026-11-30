@@ -43,6 +43,26 @@ function toggleView() {
       </button>
     </div>
     <div class="spacer"></div>
+    <label class="filter">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+      <input
+        v-model="files.search"
+        type="search"
+        placeholder="Filter here"
+        aria-label="Filter files in this view"
+      />
+    </label>
     <button
       v-if="selection.count === 0 && files.filteredFiles.length > 0"
       class="ghost"
@@ -101,6 +121,56 @@ function toggleView() {
 
 .spacer {
   flex: 1;
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  width: 170px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-3);
+  color: var(--text-3);
+}
+
+.filter:focus-within {
+  border-color: var(--accent);
+}
+
+.filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .pill {
+    flex: none;
+  }
+
+  .spacer {
+    display: none;
+  }
+
+  .filter {
+    flex: 1;
+    width: auto;
+  }
 }
 
 .select {

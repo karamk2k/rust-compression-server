@@ -71,7 +71,7 @@ async function deleteSelected() {
 .batch-bar {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  bottom: 92px;
   transform: translateX(-50%);
   z-index: 45;
   display: flex;
@@ -131,6 +131,27 @@ async function deleteSelected() {
   padding: 0;
   background: transparent;
   color: var(--text-2);
+}
+
+@media (max-width: 640px) {
+  .batch-bar {
+    bottom: 80px;
+    left: 12px;
+    right: 12px;
+    transform: none;
+    max-width: none;
+    padding: 6px 6px 6px 14px;
+    border-radius: 18px;
+  }
+
+  .move :deep(select) {
+    max-width: 110px;
+  }
+
+  .rise-enter-from,
+  .rise-leave-to {
+    transform: translateY(12px) !important;
+  }
 }
 
 .rise-enter-active,

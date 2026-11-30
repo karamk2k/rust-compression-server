@@ -5,6 +5,7 @@ import { useFoldersStore } from '@/features/folders/folders.store'
 import { useRealtimeStore } from '@/shared/realtime/realtime.store'
 import { runWithConcurrency } from '@/shared/utils/concurrency'
 import { errorMessage } from '@/shared/utils/errors'
+import type { UploadCompletedFile } from '@/types/api'
 import { enqueueUpload, getUploadJob } from './uploads.api'
 
 export type UploadStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'failed'
@@ -14,11 +15,20 @@ export interface UploadTask {
   jobId?: number
   name: string
   status: UploadStatus
+  /** Byte upload progress, 0..1. */
+  progress: number
+  /** True once the server reports it started compressing (`upload.processing`). */
+  compressing: boolean
+  /** Size of the file picked by the user. */
+  originalSize: number
+  /** Stored size after compression, known once done. */
+  storedSize?: number
   error?: string
 }
 
 type UploadTerminalEvent =
-  { job_id: number; status: 'done' } | { job_id: number; status: 'failed'; error: string }
+  | { job_id: number; status: 'done'; file?: UploadCompletedFile }
+  | { job_id: number; status: 'failed'; error: string }
 
 const REQUEST_CONCURRENCY = 4
 /** How often to poll a job over HTTP in case its WebSocket event was missed. */
@@ -101,6 +111,11 @@ export const useUploadsStore = defineStore('uploads', () => {
 
     if (event.status === 'done') {
       task.status = 'done'
+      task.compressing = false
+      if (event.file) {
+        task.originalSize = Number(event.file.original_size) || task.originalSize
+        task.storedSize = Number(event.file.compressed_size)
+      }
       hideLater(task, HIDE_DONE_AFTER_MS)
     } else {
       fail(task, event.error || 'Processing failed')
@@ -178,12 +193,17 @@ export const useUploadsStore = defineStore('uploads', () => {
         localId: `${Date.now()}-${Math.random()}`,
         name: file.name,
         status: 'queued',
+        progress: 0,
+        compressing: false,
+        originalSize: file.size,
       })
       tasks.value = [task, ...tasks.value]
 
       try {
         task.status = 'uploading'
-        const response = await enqueueUpload(file, folderId)
+        const response = await enqueueUpload(file, folderId, (fraction) => {
+          task.progress = fraction
+        })
         task.jobId = response.job_id
         task.status = 'processing'
         queued.push(task)
@@ -206,7 +226,27 @@ export const useUploadsStore = defineStore('uploads', () => {
       applyTerminalEvent(payload),
     )
     realtime.on<UploadTerminalEvent>('upload.failed', ({ payload }) => applyTerminalEvent(payload))
+    realtime.on<{ job_id: number }>('upload.processing', ({ payload }) => {
+      const task = tasks.value.find((candidate) => candidate.jobId === payload.job_id)
+      if (task && task.status === 'processing') task.compressing = true
+    })
   }
 
-  return { tasks, uploadFiles, reconcileActive, bindRealtime }
+  /** Opens the OS file picker and uploads the chosen files into the current folder. */
+  function pickAndUpload() {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.multiple = true
+    input.addEventListener('change', () => void uploadFiles(input.files), { once: true })
+    input.click()
+  }
+
+  /** Removes a failed task from the list right away. */
+  function dismiss(localId: string) {
+    clearTimeout(hideTimers.get(localId))
+    hideTimers.delete(localId)
+    tasks.value = tasks.value.filter((task) => task.localId !== localId)
+  }
+
+  return { tasks, uploadFiles, pickAndUpload, reconcileActive, bindRealtime, dismiss }
 })

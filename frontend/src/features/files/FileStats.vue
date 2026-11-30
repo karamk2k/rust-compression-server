@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useFoldersStore } from '@/features/folders/folders.store'
-import { formatBytes } from '@/shared/utils/format'
+import { formatBytes, savedPercent } from '@/shared/utils/format'
 import { useFilesStore } from './files.store'
 
 /** One quiet line under the folder title: count, sizes and space saved. */
@@ -9,15 +9,13 @@ const files = useFilesStore()
 const folders = useFoldersStore()
 
 const savedPct = computed(() => {
-  const orig = files.visibleOriginalSize
-  if (!orig) return 0
-  return Math.max(0, Math.round((1 - files.visibleStoredSize / orig) * 100))
+  return savedPercent(files.visibleOriginalSize, files.visibleStoredSize)
 })
 </script>
 
 <template>
   <div class="stats-row">
-    <h1>{{ folders.currentFolderLabel }}</h1>
+    <h1>{{ files.collection ? files.collection.label : folders.currentFolderLabel }}</h1>
     <span class="meta">
       {{ files.filteredFiles.length }} files ·
       <span class="mono">{{ formatBytes(files.visibleOriginalSize) }}</span> →

@@ -1,10 +1,11 @@
 use crate::app_state::AppState;
 use crate::pages::share_not_found_page;
 use crate::routes;
+use axum::http::{HeaderValue, header};
 use axum::serve;
 use axum::{Router, routing::get};
 use tokio::net::TcpListener;
-use tower_http::services::ServeDir;
+use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 use tracing::info;
 
 pub struct Server {
@@ -21,9 +22,19 @@ impl Server {
     }
 
     pub async fn run(self) {
+        // Asset file names are fixed (no content hashes), so browsers must
+        // revalidate on every load or they keep running an old app.js after a
+        // deploy. Unchanged files still come back as a cheap 304.
+        let assets = Router::new()
+            .nest_service("/assets", ServeDir::new("web/assets"))
+            .layer(SetResponseHeaderLayer::overriding(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("no-cache"),
+            ));
+
         let app = Router::new()
             .route("/", get(|| async { "Rust Compression Server 🚀" }))
-            .nest_service("/assets", ServeDir::new("web/assets"))
+            .merge(assets)
             .merge(routes::router())
             .fallback(|| async { share_not_found_page() })
             .with_state(self.state);

@@ -19,6 +19,7 @@ pub struct ActiveShareRecord {
     pub uuid: String,
     pub file_id: i64,
     pub original_name: String,
+    pub folder_id: Option<i64>,
     pub expires_at: DateTime<Utc>,
     pub created_at: DateTime<Utc>,
     pub allow_download: bool,

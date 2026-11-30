@@ -4,7 +4,13 @@ import { useFoldersStore } from '@/features/folders/folders.store'
 import { useBusyStore } from '@/shared/stores/busy.store'
 import { useToastStore } from '@/shared/stores/toasts.store'
 import { fileKind, type FileKind } from '@/shared/utils/fileKind'
-import type { FileItem, FileShare, FileSummary } from '@/types/api'
+import type {
+  FileItem,
+  FileSearchParams,
+  FileShare,
+  FileSummary,
+  PaginatedFilesResponse,
+} from '@/types/api'
 import { useSelectionStore } from './selection.store'
 import {
   createFileShare,
@@ -12,11 +18,32 @@ import {
   getFileSummary,
   listFiles,
   moveFilesBatch,
+  searchFiles,
 } from './files.api'
 
 export type SortMode = 'newest' | 'oldest' | 'name_asc' | 'name_desc' | 'size_desc' | 'size_asc'
 export type ViewMode = 'grid' | 'list'
 export type KindFilter = FileKind | 'all'
+
+/** A cross-folder view of files (Home collections, "largest", "recent"). */
+export interface FileCollectionScope {
+  key: string
+  label: string
+  params: FileSearchParams
+}
+
+/** Server search parameters for each collection key the UI can open. */
+export const COLLECTION_PARAMS: Record<string, FileSearchParams> = {
+  image: { all_folders: true, kind: 'image' },
+  video: { all_folders: true, kind: 'video' },
+  doc: { all_folders: true, kind: 'doc' },
+  audio: { all_folders: true, kind: 'audio' },
+  screenshots: { all_folders: true, q: 'screenshot' },
+  shared: { all_folders: true, shared: true },
+  week: { all_folders: true, created_within_days: 7 },
+  recent: { all_folders: true, sort: 'newest' },
+  largest: { all_folders: true, sort: 'largest' },
+}
 
 const PAGE_SIZE = 30
 const SELECT_ALL_PAGE_SIZE = 100
@@ -47,7 +74,10 @@ export const useFilesStore = defineStore('files', () => {
   const files = ref<FileItem[]>([])
   const summary = ref<FileSummary>({ total_files: 0, total_original_size: 0, total_stored_size: 0 })
   const nextCursor = ref<number | null>(null)
+  const nextOffset = ref<number | null>(null)
   const hasMore = ref(false)
+  /** When set, the grid shows this cross-folder collection instead of the current folder. */
+  const collection = ref<FileCollectionScope | null>(null)
   const loading = ref(false)
   const loadingMore = ref(false)
   const selectingAll = ref(false)
@@ -78,11 +108,24 @@ export const useFilesStore = defineStore('files', () => {
     filteredFiles.value.reduce((sum, file) => sum + (Number(file.compressed_size) || 0), 0),
   )
 
+  /** One page of whatever the grid is showing (a folder or a collection). */
+  function requestPage(
+    scope: FileCollectionScope | null,
+    folderId: number | null,
+    cursor: number | null,
+    offset: number,
+    limit: number,
+  ): Promise<PaginatedFilesResponse> {
+    if (scope) return searchFiles({ ...scope.params, limit, offset })
+    return listFiles(folderId, cursor, limit)
+  }
+
   async function fetchPage(reset: boolean) {
     if (reset) {
       loading.value = true
       files.value = []
       nextCursor.value = null
+      nextOffset.value = null
       hasMore.value = false
       selection.clear()
     } else {
@@ -91,9 +134,17 @@ export const useFilesStore = defineStore('files', () => {
 
     try {
       const cursor = reset ? null : nextCursor.value
-      const page = await listFiles(folders.currentFolderId, cursor, PAGE_SIZE)
+      const offset = reset ? 0 : (nextOffset.value ?? 0)
+      const page = await requestPage(
+        collection.value,
+        folders.currentFolderId,
+        cursor,
+        offset,
+        PAGE_SIZE,
+      )
       files.value = reset ? page.items : [...files.value, ...page.items]
       nextCursor.value = page.next_cursor
+      nextOffset.value = page.next_offset ?? null
       hasMore.value = page.has_more
 
       if (selection.activeFileId !== null && !filesById.value.has(selection.activeFileId)) {
@@ -108,6 +159,22 @@ export const useFilesStore = defineStore('files', () => {
   /** Reloads the current folder from the first page (clears the selection). */
   function reload() {
     return fetchPage(true)
+  }
+
+  /** Shows a cross-folder collection in the grid (e.g. all videos). */
+  function openCollection(key: string, label: string) {
+    const params = COLLECTION_PARAMS[key]
+    if (!params) return Promise.resolve()
+    collection.value = { key, label, params }
+    kindFilter.value = 'all'
+    if (key === 'largest') sortMode.value = 'size_desc'
+    else if (sortMode.value === 'size_desc') sortMode.value = 'newest'
+    return reload()
+  }
+
+  /** Leaves collection mode; the caller then opens a folder. */
+  function clearCollection() {
+    collection.value = null
   }
 
   async function loadMore() {
@@ -147,19 +214,22 @@ export const useFilesStore = defineStore('files', () => {
     if (selectingAll.value) return
     selectingAll.value = true
     const folderId = folders.currentFolderId
+    const scope = collection.value
     const query = search.value.trim().toLowerCase()
     const kind = kindFilter.value
     const matchingIds: number[] = []
 
     try {
       let cursor: number | null = null
+      let offset = 0
       let more = true
       while (more) {
-        const page = await listFiles(folderId, cursor, SELECT_ALL_PAGE_SIZE)
+        const page = await requestPage(scope, folderId, cursor, offset, SELECT_ALL_PAGE_SIZE)
         for (const file of page.items) {
           if (matchesFilters(file, query, kind)) matchingIds.push(file.id)
         }
         cursor = page.next_cursor
+        offset = page.next_offset ?? offset + page.items.length
         more = page.has_more
       }
 
@@ -218,10 +288,14 @@ export const useFilesStore = defineStore('files', () => {
   }
 
   /** Creates an expiring share link; returns it with an absolute URL. */
-  async function createShare(fileId: number, expiresInHours: number): Promise<FileShare | null> {
+  async function createShare(
+    fileId: number,
+    expiresInHours: number,
+    allowDownload = true,
+  ): Promise<FileShare | null> {
     sharingFileId.value = fileId
     try {
-      const share = await createFileShare(fileId, expiresInHours)
+      const share = await createFileShare(fileId, expiresInHours, allowDownload)
       toasts.success('Share link created')
       return { ...share, url: new URL(share.url, window.location.origin).toString() }
     } catch (error) {
@@ -235,6 +309,9 @@ export const useFilesStore = defineStore('files', () => {
   return {
     files,
     summary,
+    collection,
+    openCollection,
+    clearCollection,
     hasMore,
     loading,
     loadingMore,

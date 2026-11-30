@@ -56,6 +56,7 @@ pub async fn list_shares(State(state): State<AppState>, headers: HeaderMap) -> R
                         "uuid": share.uuid,
                         "file_id": share.file_id,
                         "original_name": share.original_name,
+                        "folder_id": share.folder_id,
                         "expires_at": share.expires_at,
                         "created_at": share.created_at,
                         "allow_download": share.allow_download,

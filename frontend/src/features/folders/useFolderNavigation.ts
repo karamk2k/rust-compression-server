@@ -7,6 +7,7 @@ export function useFolderNavigation() {
   const files = useFilesStore()
 
   async function openFolder(folderId: number | null) {
+    files.clearCollection()
     folders.currentFolderId = folderId
     await Promise.all([files.reload(), folders.refreshPath()])
   }

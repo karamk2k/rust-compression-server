@@ -38,7 +38,7 @@ pub async fn list_active_for_user(
     user_id: i64,
 ) -> Result<Vec<ActiveShareRecord>, sqlx::Error> {
     sqlx::query_as::<_, ActiveShareRecord>(
-        "SELECT s.id, s.uuid, s.file_id, f.original_name, s.expires_at, s.created_at, s.allow_download
+        "SELECT s.id, s.uuid, s.file_id, f.original_name, f.folder_id, s.expires_at, s.created_at, s.allow_download
          FROM file_shares s
          JOIN files f ON f.id = s.file_id
          WHERE f.uploaded_by = ?1
