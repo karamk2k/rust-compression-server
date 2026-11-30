@@ -20,6 +20,13 @@ const shareTarget = ref<FileItem | null>(null)
 const file = computed(() => files.activeFile)
 const kind = computed(() => (file.value ? fileKind(file.value.original_name) : 'other'))
 
+const storedPct = computed(() => {
+  const f = file.value
+  if (!f || !f.original_size) return 100
+  return Math.min(100, Math.max(0, (f.compressed_size / f.original_size) * 100))
+})
+const savedPct = computed(() => Math.round(100 - storedPct.value))
+
 const mediaUrl = computed(() => {
   if (!file.value) return ''
   const url = fileUrl.view(file.value.id)
@@ -58,8 +65,7 @@ function retryLoad() {
   <aside class="preview card">
     <template v-if="file">
       <div class="preview-head">
-        <h3>Preview</h3>
-        <button class="ghost" @click="lightbox.open(file.id)">Open Viewer</button>
+        <span>Details</span>
       </div>
 
       <div class="preview-media">
@@ -94,19 +100,38 @@ function retryLoad() {
       </div>
 
       <div class="meta">
-        <p>
-          <strong>{{ file.original_name }}</strong>
-        </p>
-        <p>Original: {{ formatBytes(file.original_size) }}</p>
-        <p>Stored: {{ formatBytes(file.compressed_size) }}</p>
-        <p>Ratio: {{ compressionRatio(file.original_size, file.compressed_size) }}</p>
-        <p>Date: {{ file.created_at }}</p>
+        <h3 class="file-name">{{ file.original_name }}</h3>
+        <div class="date">Uploaded {{ file.created_at }}</div>
+      </div>
+
+      <div class="saving">
+        <div class="saving-head">
+          <span>Compressed</span>
+          <strong class="mono">{{ savedPct > 0 ? `−${savedPct}%` : 'no change' }}</strong>
+        </div>
+        <div
+          class="bar"
+          role="img"
+          :aria-label="`Stored size is ${compressionRatio(file.original_size, file.compressed_size)} of the original`"
+        >
+          <span :style="{ width: `${storedPct}%` }"></span>
+        </div>
+        <div class="saving-foot mono">
+          <span>{{ formatBytes(file.original_size) }} original</span>
+          <span>{{ formatBytes(file.compressed_size) }} stored</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="ghost" @click="lightbox.open(file.id)">Open</button>
         <button class="ghost" @click="shareTarget = file">Share</button>
         <a class="ghost-link" :href="fileUrl.download(file.id)">Download</a>
       </div>
     </template>
 
-    <div v-else class="empty small">Select a file to see preview and metadata.</div>
+    <div v-else class="empty small">
+      Select a file to see its preview and how much space it saved.
+    </div>
 
     <ShareDialog v-if="shareTarget" :file="shareTarget" @close="shareTarget = null" />
   </aside>
@@ -114,27 +139,22 @@ function retryLoad() {
 
 <style scoped>
 .preview {
-  padding: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .preview-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.preview-head h3 {
-  margin: 0;
-  font-size: 16px;
+  font-size: 13px;
+  color: var(--text-2);
 }
 
 .preview-media {
   min-height: 220px;
-  background: #e9f1ff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  background: var(--surface-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -169,13 +189,59 @@ function retryLoad() {
   margin-top: 0.35rem;
 }
 
-.meta {
-  margin-top: 10px;
-  font-size: 13px;
-  color: #334155;
+.file-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  word-break: break-all;
 }
 
-.meta p {
-  margin: 6px 0;
+.date {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.saving {
+  padding: 14px;
+  border-radius: var(--radius);
+  background: rgba(155, 240, 181, 0.06);
+  border: 1px solid rgba(155, 240, 181, 0.14);
+}
+
+.saving-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--saved);
+}
+
+.bar {
+  height: 8px;
+  margin: 10px 0 8px;
+  border-radius: 4px;
+  background: rgba(155, 240, 181, 0.12);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--saved);
+  transition: width 0.5s ease;
+}
+
+.saving-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 </style>

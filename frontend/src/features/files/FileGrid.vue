@@ -11,7 +11,9 @@ const shareTarget = ref<FileItem | null>(null)
 
 <template>
   <div v-if="files.loading" class="empty">Loading files...</div>
-  <div v-else-if="files.filteredFiles.length === 0" class="empty">No files in this folder.</div>
+  <div v-else-if="files.filteredFiles.length === 0" class="empty">
+    This folder is empty. Drop files here or use Upload.
+  </div>
 
   <div v-else :class="files.viewMode === 'grid' ? 'file-grid' : 'file-list'">
     <FileCard
@@ -35,18 +37,18 @@ const shareTarget = ref<FileItem | null>(null)
 <style scoped>
 .file-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
 }
 
 .file-list {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 
 .more-row {
-  margin-top: 12px;
+  margin-top: 20px;
   text-align: center;
 }
 </style>

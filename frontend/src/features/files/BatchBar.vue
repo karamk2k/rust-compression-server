@@ -6,7 +6,7 @@ import ConfirmDialog from '@/shared/ui/ConfirmDialog.vue'
 import { useFilesStore } from './files.store'
 import { useSelectionStore } from './selection.store'
 
-/** Bulk actions for the checked files (select all, move, delete). */
+/** Floating bar at the bottom of the screen while files are selected. */
 const files = useFilesStore()
 const selection = useSelectionStore()
 const busy = useBusyStore()
@@ -20,64 +20,129 @@ async function deleteSelected() {
 </script>
 
 <template>
-  <div v-if="selection.count > 0" class="batch-bar">
-    <span>{{ selection.count }} selected</span>
-    <button
-      class="ghost"
-      :disabled="files.selectingAll || busy.busy"
-      @click="files.toggleSelectAll"
-    >
-      {{
-        files.selectingAll ? 'Selecting...' : selection.allSelected ? 'Unselect All' : 'Select All'
-      }}
-    </button>
-    <FolderPicker v-model="moveTarget" aria-label="Move selected files to" />
-    <button
-      class="ghost"
-      :disabled="busy.busy"
-      @click="files.moveFiles(selection.selectedIds, moveTarget)"
-    >
-      Move
-    </button>
-    <button class="danger" :disabled="busy.busy" @click="confirmDelete = true">
-      Delete Selected
-    </button>
-    <button class="ghost" @click="selection.clear">Clear</button>
+  <Teleport to="body">
+    <Transition name="rise">
+      <div v-if="selection.count > 0" class="batch-bar" role="toolbar" aria-label="Selected files">
+        <span class="count">{{ selection.count }} selected</span>
+        <button
+          class="bar-btn"
+          :disabled="files.selectingAll || busy.busy"
+          @click="files.toggleSelectAll"
+        >
+          {{
+            files.selectingAll
+              ? 'Selecting…'
+              : selection.allSelected
+                ? 'Unselect all'
+                : 'Select all'
+          }}
+        </button>
+        <span class="move">
+          <FolderPicker v-model="moveTarget" aria-label="Move selected files to" />
+          <button
+            class="bar-btn"
+            :disabled="busy.busy"
+            @click="files.moveFiles(selection.selectedIds, moveTarget)"
+          >
+            Move
+          </button>
+        </span>
+        <button class="bar-btn del" :disabled="busy.busy" @click="confirmDelete = true">
+          Delete
+        </button>
+        <button class="bar-btn x" aria-label="Clear selection" @click="selection.clear">✕</button>
+      </div>
+    </Transition>
+  </Teleport>
 
-    <ConfirmDialog
-      v-if="confirmDelete"
-      title="Delete Files"
-      :message="`Delete ${selection.count} selected file(s)? This action cannot be undone.`"
-      action-label="Delete"
-      danger
-      :busy="busy.busy"
-      @confirm="deleteSelected"
-      @close="confirmDelete = false"
-    />
-  </div>
-
-  <div v-else-if="files.filteredFiles.length > 0" class="batch-bar">
-    <span>Select files to move or delete.</span>
-    <button
-      class="ghost"
-      :disabled="files.selectingAll || busy.busy"
-      @click="files.toggleSelectAll"
-    >
-      {{ files.selectingAll ? 'Selecting...' : 'Select All' }}
-    </button>
-  </div>
+  <ConfirmDialog
+    v-if="confirmDelete"
+    title="Delete files"
+    :message="`Delete ${selection.count} selected file(s)? This can't be undone.`"
+    action-label="Delete"
+    danger
+    :busy="busy.busy"
+    @confirm="deleteSelected"
+    @close="confirmDelete = false"
+  />
 </template>
 
 <style scoped>
 .batch-bar {
-  margin: 12px 0;
-  border: 1px solid #bfd9ff;
-  background: #eff6ff;
-  border-radius: 10px;
-  padding: 8px;
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 45;
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 4px;
   flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100vw - 24px);
+  padding: 6px 6px 6px 18px;
+  border-radius: 20px;
+  background: rgba(24, 24, 27, 0.9);
+  border: 1px solid var(--hairline-strong);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-float);
+}
+
+.count {
+  font-size: 14px;
+  font-weight: 500;
+  margin-right: 8px;
+}
+
+.move {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.move :deep(select) {
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  color: var(--text);
+  padding: 0 10px;
+}
+
+.bar-btn {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+
+.bar-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.bar-btn.del {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.bar-btn.x {
+  width: 38px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-2);
+}
+
+.rise-enter-active,
+.rise-leave-active {
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+}
+
+.rise-enter-from,
+.rise-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 12px);
 }
 </style>

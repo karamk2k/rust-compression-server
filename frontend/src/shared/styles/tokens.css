@@ -1,12 +1,51 @@
+/*
+ * Design tokens for the dark K2K Drive theme (see docs/ui-redesign.md).
+ * Colour rules: violet (--accent) = selection / active state only;
+ * mint (--saved) = space saved by compression only.
+ */
 :root {
-  --bg: #edf2ff;
-  --panel: #ffffff;
-  --line: #dbe5ff;
-  --line-soft: #e8eeff;
-  --text: #111827;
-  --muted: #5b647a;
-  --primary: #2563eb;
-  --danger: #b91c1c;
-  --ok: #059669;
-  --shadow: 0 16px 34px rgba(16, 24, 40, 0.08);
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg: #09090b;
+  --surface-1: #111113;
+  --surface-2: #141416;
+  --surface-3: #18181b;
+  --hairline: rgba(255, 255, 255, 0.07);
+  --hairline-strong: rgba(255, 255, 255, 0.12);
+  --hover: rgba(255, 255, 255, 0.08);
+
+  /* text */
+  --text: #f4f4f5;
+  --text-2: #a1a1aa;
+  --text-3: #71717a;
+
+  /* roles */
+  --accent: #7c6dff;
+  --accent-soft: rgba(124, 109, 255, 0.16);
+  --accent-text: #c9c2ff;
+  --saved: #9bf0b5;
+  --ok: #4ade80;
+  --warn: #fdba74;
+  --danger: #fca5a5;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+
+  /* shape */
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --shadow-float: 0 30px 80px rgba(0, 0, 0, 0.5);
+
+  /* type */
+  --font: 'Geist', 'Inter', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+  /* legacy names kept so older component styles keep working */
+  --panel: var(--surface-1);
+  --line: var(--hairline);
+  --line-soft: var(--hairline);
+  --muted: var(--text-2);
+  --primary: var(--accent);
+  --shadow: none;
 }

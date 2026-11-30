@@ -37,7 +37,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeyDown))
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(2, 6, 23, 0.6);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
   z-index: 65;
@@ -45,20 +46,25 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeyDown))
 }
 
 .dialog {
-  width: min(520px, calc(100vw - 24px));
-  padding: 18px;
-  border-radius: 14px;
+  width: min(480px, calc(100vw - 24px));
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--surface-2);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--shadow-float);
 }
 
 .dialog h3 {
-  margin: 0 0 12px;
-  font-size: 20px;
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
 }
 
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 20px;
 }
 </style>

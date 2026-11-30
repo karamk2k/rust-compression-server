@@ -24,22 +24,32 @@ const { openFolder } = useFolderNavigation()
 .breadcrumbs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 2px;
 }
 
 .crumb {
   border: 0;
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 12px;
-  background: #eef2ff;
-  color: #1f2937;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
   cursor: pointer;
 }
 
+.crumb:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.crumb + .crumb::before {
+  content: '/';
+  margin-right: 10px;
+  color: var(--text-3);
+}
+
 .crumb.active {
-  background: #dbeafe;
-  color: #1d4ed8;
-  font-weight: 700;
+  color: var(--text);
 }
 </style>

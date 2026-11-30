@@ -1,33 +1,46 @@
 <script setup lang="ts">
+import { useFilesStore } from '@/features/files/files.store'
 import { useRealtimeStore } from '@/shared/realtime/realtime.store'
-import { useSessionStore } from './session.store'
+import AccountMenu from './AccountMenu.vue'
 
-const session = useSessionStore()
 const realtime = useRealtimeStore()
+const files = useFilesStore()
 </script>
 
 <template>
-  <header class="topbar card">
-    <div>
-      <h1>K2K Drive</h1>
-      <p>
-        Signed in as <strong>{{ session.username }}</strong>
-        <span
-          class="realtime-state"
-          :class="realtime.status"
-          :title="`Realtime: ${realtime.status}`"
-        >
-          <span aria-hidden="true"></span>
-          {{ realtime.status === 'connected' ? 'Live' : 'Reconnecting' }}
-        </span>
-      </p>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">K</span>
+      <span>k2k</span>
     </div>
-    <div class="top-actions">
-      <a class="ghost-link" href="/admin/streams">Live Streams</a>
-      <button class="ghost" @click="session.clearLogs">Clear Logs</button>
-      <a class="ghost-link" href="/admin/logs/view" target="_blank" rel="noopener">View Logs</a>
-      <a class="ghost-link" href="/admin/logs/download">Download Logs</a>
-      <button class="danger" @click="session.logout">Logout</button>
+
+    <label class="search">
+      <svg
+        width="17"
+        height="17"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+      <input
+        v-model="files.search"
+        type="search"
+        placeholder="Search files"
+        aria-label="Search files"
+      />
+    </label>
+
+    <div class="right">
+      <span class="sync" :class="realtime.status" :title="`Realtime: ${realtime.status}`">
+        <span class="dot" aria-hidden="true"></span>
+        {{ realtime.status === 'connected' ? 'Synced' : 'Reconnecting' }}
+      </span>
+      <AccountMenu />
     </div>
   </header>
 </template>
@@ -35,50 +48,95 @@ const realtime = useRealtimeStore()
 <style scoped>
 .topbar {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
   align-items: center;
-  padding: 16px;
-  margin-bottom: 12px;
+  gap: 16px;
+  padding: 18px 8px 22px;
+  flex-wrap: wrap;
 }
 
-.topbar h1 {
-  margin: 0;
-  font-size: 30px;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
   letter-spacing: -0.4px;
 }
 
-.topbar p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 14px;
+.mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
 }
 
-.realtime-state {
+.search {
+  flex: 1 1 280px;
+  max-width: 560px;
+  margin: 0 auto;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-2);
+  transition: border-color 0.15s;
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sync {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-left: 0.65rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--muted);
+  gap: 7px;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  color: var(--warn);
+  background: rgba(253, 186, 116, 0.08);
+  border: 1px solid rgba(253, 186, 116, 0.16);
 }
 
-.realtime-state > span {
-  width: 0.48rem;
-  height: 0.48rem;
-  border-radius: 999px;
-  background: #f59e0b;
+.sync .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.realtime-state.connected > span {
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgb(34 197 94 / 14%);
+.sync.connected {
+  color: var(--saved);
+  background: rgba(155, 240, 181, 0.08);
+  border-color: rgba(155, 240, 181, 0.16);
 }
 
-.top-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.sync.connected .dot {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.18);
 }
 </style>

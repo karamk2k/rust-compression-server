@@ -39,16 +39,34 @@ onMounted(async () => {
 
 <style scoped>
 .layout {
-  max-width: 1480px;
-  margin: 14px auto 20px;
-  padding: 0 14px;
+  position: relative;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+}
+
+/* Soft accent glow behind the header */
+.layout::before {
+  content: '';
+  position: fixed;
+  top: -280px;
+  left: 50%;
+  width: 900px;
+  height: 520px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.09;
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* Three columns: folders | files | preview */
 .workspace {
   display: grid;
-  grid-template-columns: 280px minmax(520px, 1fr) 320px;
-  gap: 12px;
+  grid-template-columns: 250px minmax(480px, 1fr) 330px;
+  gap: 16px;
 }
 
 .workspace > * {

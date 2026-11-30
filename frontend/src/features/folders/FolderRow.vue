@@ -18,28 +18,35 @@ defineProps<{
 <style scoped>
 .folder-row {
   width: 100%;
-  border: 1px solid var(--line-soft);
-  border-radius: 10px;
-  background: #f8faff;
-  color: #1f2937;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
   text-align: left;
   gap: 8px;
   padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 400;
   cursor: pointer;
 }
 
+.folder-row:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
 .folder-row.active {
-  border-color: #8ab3ff;
-  background: #e9f1ff;
-  color: #1d4ed8;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 500;
 }
 
 .folder-row.drop {
-  border-color: #2b6af1;
-  box-shadow: 0 0 0 2px rgba(43, 106, 241, 0.2);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .name {
@@ -49,10 +56,12 @@ defineProps<{
 }
 
 .count {
-  font-size: 11px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  padding: 2px 8px;
-  color: #334155;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.active .count {
+  color: var(--accent-text);
 }
 </style>

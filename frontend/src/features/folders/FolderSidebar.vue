@@ -22,7 +22,15 @@ const createOpen = ref(false)
   <aside class="sidebar card">
     <div class="sidebar-head">
       <h2>Folders</h2>
-      <button class="primary" :disabled="busy.busy" @click="createOpen = true">New</button>
+      <button
+        class="add"
+        aria-label="New folder"
+        title="New folder"
+        :disabled="busy.busy"
+        @click="createOpen = true"
+      >
+        +
+      </button>
     </div>
 
     <FolderRow
@@ -45,7 +53,7 @@ const createOpen = ref(false)
 
 <style scoped>
 .sidebar {
-  padding: 12px;
+  padding: 16px 12px;
   overflow: auto;
 }
 
@@ -53,17 +61,34 @@ const createOpen = ref(false)
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin: 0 4px 10px 10px;
 }
 
 .sidebar-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  letter-spacing: 0.3px;
+}
+
+.add {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  color: var(--text-2);
+}
+
+.add:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
 }
 
 .tree-list {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 2px 0 0;
   padding: 0;
 }
 </style>

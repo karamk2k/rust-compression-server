@@ -33,13 +33,13 @@ const { openFolder } = useFolderNavigation()
 
 <style scoped>
 .tree-item {
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
 .tree-list {
   list-style: none;
-  margin: 8px 0 0 12px;
+  margin: 2px 0 0 14px;
   padding: 0 0 0 8px;
-  border-left: 1px dashed #cedcff;
+  border-left: 1px solid var(--hairline);
 }
 </style>

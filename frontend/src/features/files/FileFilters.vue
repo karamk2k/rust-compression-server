@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useFilesStore, type KindFilter, type SortMode } from './files.store'
+import { useSelectionStore } from './selection.store'
 
 const files = useFilesStore()
+const selection = useSelectionStore()
 
 const KIND_OPTIONS: Array<[KindFilter, string]> = [
-  ['all', 'All Types'],
+  ['all', 'All'],
   ['image', 'Images'],
   ['video', 'Videos'],
   ['audio', 'Audio'],
@@ -15,10 +17,10 @@ const KIND_OPTIONS: Array<[KindFilter, string]> = [
 const SORT_OPTIONS: Array<[SortMode, string]> = [
   ['newest', 'Newest'],
   ['oldest', 'Oldest'],
-  ['name_asc', 'Name A-Z'],
-  ['name_desc', 'Name Z-A'],
-  ['size_desc', 'Size High-Low'],
-  ['size_asc', 'Size Low-High'],
+  ['name_asc', 'Name A–Z'],
+  ['name_desc', 'Name Z–A'],
+  ['size_desc', 'Largest'],
+  ['size_asc', 'Smallest'],
 ]
 
 function toggleView() {
@@ -28,19 +30,38 @@ function toggleView() {
 
 <template>
   <div class="filter-row">
-    <input v-model="files.search" class="search" type="text" placeholder="Search files" />
-    <select v-model="files.kindFilter" class="select" aria-label="File type">
-      <option v-for="[value, label] in KIND_OPTIONS" :key="value" :value="value">
+    <div class="pills" role="group" aria-label="File type">
+      <button
+        v-for="[value, label] in KIND_OPTIONS"
+        :key="value"
+        class="pill"
+        :class="{ on: files.kindFilter === value }"
+        :aria-pressed="files.kindFilter === value"
+        @click="files.kindFilter = value"
+      >
         {{ label }}
-      </option>
-    </select>
+      </button>
+    </div>
+    <div class="spacer"></div>
+    <button
+      v-if="selection.count === 0 && files.filteredFiles.length > 0"
+      class="ghost"
+      :disabled="files.selectingAll"
+      @click="files.toggleSelectAll"
+    >
+      {{ files.selectingAll ? 'Selecting…' : 'Select all' }}
+    </button>
     <select v-model="files.sortMode" class="select" aria-label="Sort by">
       <option v-for="[value, label] in SORT_OPTIONS" :key="value" :value="value">
         {{ label }}
       </option>
     </select>
-    <button class="ghost" @click="toggleView">
-      {{ files.viewMode === 'grid' ? 'List View' : 'Grid View' }}
+    <button
+      class="ghost"
+      :aria-label="files.viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'"
+      @click="toggleView"
+    >
+      {{ files.viewMode === 'grid' ? 'List' : 'Grid' }}
     </button>
   </div>
 </template>
@@ -51,14 +72,44 @@ function toggleView() {
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
-.search {
-  flex: 1 1 280px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 9px 10px;
-  background: #fff;
+.pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-2);
+}
+
+.pill:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.pill.on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.select {
+  min-width: 120px;
+  height: 34px;
+  padding: 0 12px;
+}
+
+.ghost {
+  height: 34px;
 }
 </style>

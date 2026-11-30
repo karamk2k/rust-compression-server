@@ -9,7 +9,7 @@ import FileFilters from './FileFilters.vue'
 import FileGrid from './FileGrid.vue'
 import FileStats from './FileStats.vue'
 
-/** Centre panel: toolbar, upload drop zone, filters and the file grid. */
+/** Centre panel: path, title, filters and the file grid. Drop files anywhere on it. */
 const folders = useFoldersStore()
 const { active: dropActive, handlers: dropHandlers } = useFileDrop()
 </script>
@@ -24,30 +24,37 @@ const { active: dropActive, handlers: dropHandlers } = useFileDrop()
       </div>
     </div>
 
-    <div class="drop-zone" :class="{ active: dropActive }">
-      Drag files from desktop and drop here to upload into
-      <strong>{{ folders.currentFolderLabel }}</strong>.
-    </div>
-
-    <FileFilters />
     <FileStats />
+    <FileFilters />
     <BatchBar />
     <FileGrid />
+
+    <div v-if="dropActive" class="drop-overlay" aria-live="polite">
+      <div class="drop-inner">
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
+        </svg>
+        <strong>Drop to upload</strong>
+        <span>into {{ folders.currentFolderLabel }} · files compress as they upload</span>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .main {
   position: relative;
-  padding: 12px;
+  padding: 20px 24px 28px;
   overflow: auto;
-}
-
-.main.drop-active {
-  border-color: #7aa6ff;
-  box-shadow:
-    0 0 0 2px rgba(43, 106, 241, 0.24),
-    var(--shadow);
+  min-width: 0;
 }
 
 .toolbar {
@@ -56,7 +63,7 @@ const { active: dropActive, handlers: dropHandlers } = useFileDrop()
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .toolbar-actions {
@@ -65,19 +72,33 @@ const { active: dropActive, handlers: dropHandlers } = useFileDrop()
   gap: 8px;
 }
 
-.drop-zone {
-  border: 1px dashed #9ab4e5;
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 10px;
-  background: #f8faff;
-  color: #475569;
-  font-size: 13px;
+.drop-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--radius-lg) - 6px);
+  border: 2px dashed var(--accent);
+  background: rgba(17, 17, 19, 0.88);
+  pointer-events: none;
 }
 
-.drop-zone.active {
-  border-color: #2563eb;
-  background: #eaf2ff;
-  color: #1d4ed8;
+.drop-inner {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--accent-text);
+  text-align: center;
+}
+
+.drop-inner strong {
+  font-size: 18px;
+  color: var(--text);
+}
+
+.drop-inner span {
+  font-size: 13px;
+  color: var(--text-2);
 }
 </style>

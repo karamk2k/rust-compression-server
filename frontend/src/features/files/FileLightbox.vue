@@ -54,7 +54,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeyDown))
 .lightbox {
   position: fixed;
   inset: 0;
-  background: rgba(2, 6, 23, 0.88);
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(6px);
   display: grid;
   grid-template-columns: 70px minmax(0, 1fr) 70px;
   align-items: center;
@@ -77,14 +78,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeyDown))
 }
 
 .caption {
-  color: #dbeafe;
+  color: var(--text-2);
   font-size: 14px;
 }
 
 .nav,
 .close {
-  border: 0;
-  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--hairline-strong);
+  padding: 0;
+  background: rgba(24, 24, 27, 0.8);
   color: #fff;
   width: 48px;
   height: 48px;

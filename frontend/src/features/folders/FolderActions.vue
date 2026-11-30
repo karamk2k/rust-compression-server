@@ -25,17 +25,11 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <button class="ghost" :disabled="!folders.currentFolder" @click="openDialog = 'rename'">
-    Rename
-  </button>
-  <button class="ghost" :disabled="!folders.currentFolder" @click="openDialog = 'move'">
-    Move
-  </button>
-  <button class="danger" :disabled="!folders.currentFolder" @click="openDialog = 'delete'">
-    Delete
-  </button>
-
   <template v-if="folders.currentFolder">
+    <button class="ghost" @click="openDialog = 'rename'">Rename</button>
+    <button class="ghost" @click="openDialog = 'move'">Move</button>
+    <button class="danger" @click="openDialog = 'delete'">Delete</button>
+
     <RenameFolderDialog
       v-if="openDialog === 'rename'"
       :folder="folders.currentFolder"
@@ -48,7 +42,7 @@ async function confirmDelete() {
     />
     <ConfirmDialog
       v-if="openDialog === 'delete'"
-      title="Delete Folder"
+      title="Delete folder"
       :message="`Delete folder “${folders.currentFolder.name}”? It must be empty first.`"
       action-label="Delete"
       danger
