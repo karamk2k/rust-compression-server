@@ -15,6 +15,11 @@ pub fn router() -> Router<AppState> {
         .route("/api/files", get(file_controller::list_files))
         .route("/api/files/summary", get(file_controller::get_file_summary))
         .route(
+            "/api/files/collections",
+            get(file_controller::get_file_collections),
+        )
+        .route("/api/shares", get(shares_controller::list_shares))
+        .route(
             "/api/files/move-batch",
             patch(file_controller::move_files_batch),
         )
@@ -37,7 +42,10 @@ pub fn router() -> Router<AppState> {
             get(file_controller::download_file),
         )
         .route("/api/files/:id", delete(file_controller::delete_file))
-        .route("/api/shares/:uuid", get(shares_controller::get_file_share))
+        .route(
+            "/api/shares/:uuid",
+            get(shares_controller::get_file_share).delete(shares_controller::revoke_share),
+        )
         .route("/share/:uuid", get(shares_controller::view_shared_file))
         // Allow large multipart uploads (up to 10 GB).
         .layer(DefaultBodyLimit::max(10usize * 1024 * 1024 * 1024))

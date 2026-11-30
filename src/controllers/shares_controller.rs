@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Duration, Utc};
@@ -16,6 +16,12 @@ use crate::services::file_share_service::FileShareService;
 pub struct CreateShareRequest {
     expires_at: Option<DateTime<Utc>>,
     expires_in_hours: Option<i64>,
+    allow_download: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ViewShareQuery {
+    download: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -25,7 +31,69 @@ struct CreateShareResponse {
     file_id: i64,
     expires_at: DateTime<Utc>,
     created_at: DateTime<Utc>,
+    allow_download: bool,
     url: String,
+}
+
+/// `GET /api/shares` — the signed-in user's unexpired share links.
+pub async fn list_shares(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user_id = match authenticated_user_id(&state, &headers).await {
+        Some(user_id) => user_id,
+        None => return json_response(StatusCode::UNAUTHORIZED, json!({ "error": "unauthorized" })),
+    };
+
+    match FileShareService::new(state.db.clone())
+        .list_active_shares(user_id)
+        .await
+    {
+        Ok(shares) => {
+            let items: Vec<_> = shares
+                .into_iter()
+                .map(|share| {
+                    let url = format!("/share/{}", share.uuid);
+                    json!({
+                        "id": share.id,
+                        "uuid": share.uuid,
+                        "file_id": share.file_id,
+                        "original_name": share.original_name,
+                        "expires_at": share.expires_at,
+                        "created_at": share.created_at,
+                        "allow_download": share.allow_download,
+                        "url": url,
+                    })
+                })
+                .collect();
+            Json(items).into_response()
+        }
+        Err(error) => json_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({ "error": format!("failed to list shares: {}", error) }),
+        ),
+    }
+}
+
+/// `DELETE /api/shares/:uuid` — revoke a share link early.
+pub async fn revoke_share(
+    Path(uuid): Path<String>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let user_id = match authenticated_user_id(&state, &headers).await {
+        Some(user_id) => user_id,
+        None => return json_response(StatusCode::UNAUTHORIZED, json!({ "error": "unauthorized" })),
+    };
+
+    match FileShareService::new(state.db.clone())
+        .revoke_share(&uuid, user_id)
+        .await
+    {
+        Ok(true) => json_response(StatusCode::OK, json!({ "revoked": true, "uuid": uuid })),
+        Ok(false) => json_response(StatusCode::NOT_FOUND, json!({ "error": "share not found" })),
+        Err(error) => json_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({ "error": format!("failed to revoke share: {}", error) }),
+        ),
+    }
 }
 
 pub async fn create_file_share(
@@ -47,7 +115,12 @@ pub async fn create_file_share(
     });
 
     match file_share_service
-        .create_share(file_id, user_id, expires_at)
+        .create_share(
+            file_id,
+            user_id,
+            expires_at,
+            payload.allow_download.unwrap_or(true),
+        )
         .await
     {
         Ok(Some(share)) => Json(CreateShareResponse {
@@ -56,6 +129,7 @@ pub async fn create_file_share(
             file_id: share.file_id,
             expires_at: share.expires_at,
             created_at: share.created_at,
+            allow_download: share.allow_download,
             url: format!("/share/{}", share.uuid),
         })
         .into_response(),
@@ -79,7 +153,12 @@ pub async fn get_file_share(Path(uuid): Path<String>, State(state): State<AppSta
     }
 }
 
-pub async fn view_shared_file(Path(uuid): Path<String>, State(state): State<AppState>) -> Response {
+pub async fn view_shared_file(
+    Path(uuid): Path<String>,
+    Query(query): Query<ViewShareQuery>,
+    State(state): State<AppState>,
+) -> Response {
+    let wants_download = matches!(query.download.as_deref(), Some("1") | Some("true"));
     let file_share_service = FileShareService::new(state.db.clone());
     let share = match file_share_service.get_share_by_uuid(&uuid).await {
         Ok(Some(share)) => share,
@@ -96,6 +175,13 @@ pub async fn view_shared_file(Path(uuid): Path<String>, State(state): State<AppS
         return share_not_found_page();
     }
 
+    if wants_download && !share.allow_download {
+        return json_response(
+            StatusCode::FORBIDDEN,
+            json!({ "error": "downloads are turned off for this link" }),
+        );
+    }
+
     let file_service = FileService::new(
         state.db.clone(),
         state.compressor.clone(),
@@ -106,9 +192,12 @@ pub async fn view_shared_file(Path(uuid): Path<String>, State(state): State<AppS
     );
 
     match file_service.view_file_bytes(share.file_id).await {
-        Ok(Some((file_name, bytes))) => {
-            bytes_response(&file_name, content_type_for_name(&file_name), bytes)
-        }
+        Ok(Some((file_name, bytes))) => bytes_response(
+            &file_name,
+            content_type_for_name(&file_name),
+            bytes,
+            wants_download,
+        ),
         Ok(None) => json_response(StatusCode::NOT_FOUND, json!({ "error": "file not found" })),
         Err(error) => json_response(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -121,16 +210,30 @@ fn json_response(status: StatusCode, value: serde_json::Value) -> Response {
     (status, Json(value)).into_response()
 }
 
-fn bytes_response(file_name: &str, content_type: &'static str, bytes: Vec<u8>) -> Response {
+fn bytes_response(
+    file_name: &str,
+    content_type: &'static str,
+    bytes: Vec<u8>,
+    as_attachment: bool,
+) -> Response {
     let mut response = Response::new(axum::body::Body::from(bytes));
     *response.status_mut() = StatusCode::OK;
     response
         .headers_mut()
         .insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
-    if let Ok(value) = HeaderValue::from_str(&format!(
-        "inline; filename=\"{}\"",
-        file_name.replace('"', "_")
-    )) {
+    let disposition = if as_attachment {
+        "attachment"
+    } else {
+        "inline"
+    };
+    let safe_name: String = file_name
+        .chars()
+        .map(|c| match c {
+            '"' | '\r' | '\n' | '\\' => '_',
+            _ => c,
+        })
+        .collect();
+    if let Ok(value) = HeaderValue::from_str(&format!("{disposition}; filename=\"{safe_name}\"")) {
         response
             .headers_mut()
             .insert(header::CONTENT_DISPOSITION, value);

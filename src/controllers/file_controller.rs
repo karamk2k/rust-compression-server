@@ -18,6 +18,9 @@ use crate::events::{
     drive::{FilesDeleted, FilesMoved},
 };
 use crate::models::file_model::FileRecord;
+use crate::repositories::file_search_repository::{
+    FileSearch, SearchSort, collection_counts, search_files,
+};
 use crate::services::file_service::FileService;
 use crate::services::r2_storage_service::R2StorageService;
 
@@ -26,6 +29,31 @@ pub struct FilesQuery {
     folder_id: Option<i64>,
     cursor: Option<i64>,
     limit: Option<usize>,
+    /// Search across every folder instead of one folder.
+    all_folders: Option<bool>,
+    /// image | video | audio | doc | other
+    kind: Option<String>,
+    /// newest | oldest | largest
+    sort: Option<String>,
+    /// Case-insensitive substring of the file name.
+    q: Option<String>,
+    /// Only files uploaded in the last N days.
+    created_within_days: Option<i64>,
+    /// Only files that have an active share link.
+    shared: Option<bool>,
+    /// Offset for search results (search mode is offset-paginated).
+    offset: Option<i64>,
+}
+
+impl FilesQuery {
+    fn is_search(&self) -> bool {
+        self.all_folders == Some(true)
+            || self.kind.is_some()
+            || self.sort.is_some()
+            || self.q.as_deref().is_some_and(|q| !q.trim().is_empty())
+            || self.created_within_days.is_some()
+            || self.shared == Some(true)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -86,6 +114,47 @@ pub async fn list_files(
                 );
             }
         }
+    }
+
+    if query.is_search() {
+        let limit = query.limit.unwrap_or(50).clamp(1, 200) as i64;
+        let offset = query.offset.unwrap_or(0).max(0);
+        let search = FileSearch {
+            folder: if query.all_folders == Some(true) {
+                None
+            } else {
+                Some(query.folder_id)
+            },
+            kind: query.kind.as_deref(),
+            name_contains: query.q.as_deref(),
+            created_within_days: query.created_within_days,
+            shared_only: query.shared == Some(true),
+            sort: Some(SearchSort::parse(query.sort.as_deref())),
+            limit: limit + 1,
+            offset,
+        };
+        let mut items = match search_files(&state.db, user_id, &search).await {
+            Ok(files) => files,
+            Err(error) => {
+                return json_response(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    json!({ "error": format!("failed to search files: {}", error) }),
+                );
+            }
+        };
+        let has_more = items.len() as i64 > limit;
+        if has_more {
+            items.pop();
+        }
+        return json_response(
+            StatusCode::OK,
+            json!({
+                "items": items,
+                "next_cursor": serde_json::Value::Null,
+                "next_offset": if has_more { Some(offset + limit) } else { None },
+                "has_more": has_more,
+            }),
+        );
     }
 
     if query.limit.is_some() || query.cursor.is_some() {
@@ -160,6 +229,22 @@ pub async fn get_file_summary(State(state): State<AppState>, headers: HeaderMap)
         Err(error) => json_response(
             StatusCode::INTERNAL_SERVER_ERROR,
             json!({ "error": format!("failed to summarize files: {}", error) }),
+        ),
+    }
+}
+
+/// `GET /api/files/collections` — counts for the Home screen's smart collections.
+pub async fn get_file_collections(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user_id = match authenticated_user_id(&state, &headers).await {
+        Some(user_id) => user_id,
+        None => return json_response(StatusCode::UNAUTHORIZED, json!({ "error": "unauthorized" })),
+    };
+
+    match collection_counts(&state.db, user_id).await {
+        Ok(collections) => Json(collections).into_response(),
+        Err(error) => json_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({ "error": format!("failed to count collections: {}", error) }),
         ),
     }
 }

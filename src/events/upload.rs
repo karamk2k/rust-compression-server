@@ -21,6 +21,26 @@ impl RealtimeEvent for UploadQueued<'_> {
     }
 }
 
+/// The worker picked the job up and is compressing / storing the file.
+pub struct UploadProcessing<'a> {
+    pub job_id: i64,
+    pub original_name: &'a str,
+    pub folder_id: Option<i64>,
+}
+
+impl RealtimeEvent for UploadProcessing<'_> {
+    const NAME: &'static str = "upload.processing";
+
+    fn payload(&self) -> Value {
+        json!({
+            "job_id": self.job_id,
+            "original_name": self.original_name,
+            "folder_id": self.folder_id,
+            "status": "processing",
+        })
+    }
+}
+
 pub struct UploadCompleted<'a> {
     pub job_id: i64,
     pub file: &'a UploadResult,

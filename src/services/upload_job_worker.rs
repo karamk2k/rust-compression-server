@@ -10,7 +10,7 @@ use crate::db;
 use crate::events::{
     dispatch_to_user,
     drive::FileCreated,
-    upload::{UploadCompleted, UploadFailed},
+    upload::{UploadCompleted, UploadFailed, UploadProcessing},
 };
 use crate::services::file_service::FileService;
 
@@ -104,6 +104,17 @@ async fn process_one(state: &AppState, worker_id: usize) -> Result<bool> {
         file = %job.original_name,
         "processing upload job"
     );
+
+    dispatch_to_user(
+        &state.websocket_hub,
+        job.uploaded_by,
+        &UploadProcessing {
+            job_id: job.id,
+            original_name: &job.original_name,
+            folder_id: job.folder_id,
+        },
+    )
+    .await;
 
     let file_service = FileService::new(
         state.db.clone(),
