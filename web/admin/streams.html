@@ -2,34 +2,120 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Live Streams · K2K Cloud</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <title>Live streams · K2K Drive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="/assets/admin/streams.css">
   <script src="/assets/admin/streams.js" defer></script>
 </head>
 <body>
-  <header>
-    <div>
-      <span class="eyebrow">K2K CLOUD</span>
-      <h1>Live control room</h1>
-    </div>
-    <nav><a href="/admin/files">Files</a><button id="logout">Log out</button></nav>
+  <header class="topbar">
+    <a class="brand" href="/admin/files#/home" aria-label="K2K Drive home">
+      <span class="mark" aria-hidden="true">K</span><span>k2k</span>
+    </a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="/admin/files#/home">Home</a>
+      <a href="/admin/files#/files">Files</a>
+      <a href="/admin/files#/shared">Shared</a>
+      <a href="/admin/streams" aria-current="page">Live</a>
+    </nav>
+    <button id="logout" class="ghost">Log out</button>
   </header>
+
   <main>
-    <section class="create">
-      <div><h2>Create a 1080p stream</h2><p>One source quality, delivered as low-overhead HLS.</p></div>
-      <form id="create-form"><input id="title" maxlength="120" placeholder="Stream title" required><button>Create stream</button></form>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">Live</div>
+        <h1>Control room</h1>
+        <p class="lead">Stream from OBS in 1080p. Viewers watch over low-overhead HLS with a private link.</p>
+      </div>
+      <div id="summary" class="summary" aria-live="polite"></div>
+    </div>
+
+    <section class="create" aria-labelledby="create-title">
+      <div>
+        <h2 id="create-title">New stream</h2>
+        <p>You get an OBS key once. Keep it somewhere safe.</p>
+      </div>
+      <form id="create-form">
+        <label class="sr-only" for="title">Stream title</label>
+        <input id="title" maxlength="120" placeholder="Friday game night" required autocomplete="off">
+        <button class="primary">Create stream</button>
+      </form>
     </section>
-    <p id="message" role="status"></p>
+
+    <p id="message" class="message" role="status"></p>
+
     <section id="streams" class="grid" aria-live="polite"></section>
+    <div id="empty" class="empty" hidden>No streams yet. Create one above, then paste the server and key into OBS.</div>
   </main>
+
+  <!-- Viewer-link form (replaces the old prompt() popups) -->
+  <dialog id="viewer-dialog" aria-labelledby="viewer-dialog-title">
+    <form method="dialog" id="viewer-form">
+      <h3 id="viewer-dialog-title">Viewer link</h3>
+      <label for="viewer-label">Who is it for?</label>
+      <input id="viewer-label" maxlength="80" placeholder="Sara" required autocomplete="off">
+      <fieldset>
+        <legend>Works for</legend>
+        <div class="chips">
+          <label><input type="radio" name="hours" value="6"><span>6 hours</span></label>
+          <label><input type="radio" name="hours" value="24"><span>1 day</span></label>
+          <label><input type="radio" name="hours" value="168" checked><span>7 days</span></label>
+          <label><input type="radio" name="hours" value="720"><span>30 days</span></label>
+        </div>
+      </fieldset>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" data-close>Cancel</button>
+        <button value="ok" class="primary">Create link</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmation for rotating the OBS key (replaces confirm()) -->
+  <dialog id="rotate-dialog" aria-labelledby="rotate-dialog-title">
+    <form method="dialog">
+      <h3 id="rotate-dialog-title">Generate a new OBS key?</h3>
+      <p class="dialog-text">The current key stops working right away. OBS will disconnect until you paste the new one.</p>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" data-close>Cancel</button>
+        <button value="ok" class="danger">Generate new key</button>
+      </div>
+    </form>
+  </dialog>
+
   <template id="stream-template">
     <article class="card">
-      <div class="card-head"><div><span class="status"></span><h2 class="stream-title"></h2></div><label class="switch"><input class="enabled" type="checkbox"><span></span></label></div>
-      <dl><div><dt>Stream ID</dt><dd class="public-id"></dd></div><div><dt>OBS server</dt><dd><code class="obs-server"></code></dd></div></dl>
-      <div class="actions"><button class="rotate secondary">Generate new OBS key</button><button class="viewer secondary">Create viewer link</button></div>
-      <div class="secret" hidden><strong class="secret-label"></strong><code class="secret-value"></code><button class="copy">Copy</button><small>This secret is shown only now. Save it before closing.</small></div>
-      <details><summary>Viewer access keys</summary><div class="viewer-keys"></div></details>
+      <div class="card-head">
+        <div class="card-title">
+          <span class="status"></span>
+          <h2 class="stream-title"></h2>
+        </div>
+        <label class="switch" title="Accept new broadcasts">
+          <input class="enabled" type="checkbox" aria-label="Stream enabled">
+          <span aria-hidden="true"></span>
+        </label>
+      </div>
+      <dl>
+        <div><dt>Stream ID</dt><dd class="mono public-id"></dd></div>
+        <div><dt>OBS server</dt><dd class="copy-row"><code class="obs-server"></code><button type="button" class="mini copy-server">Copy</button></dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" class="viewer primary-soft">Create viewer link</button>
+        <button type="button" class="rotate ghost">New OBS key</button>
+      </div>
+      <div class="secret" hidden>
+        <div class="secret-head"><strong class="secret-label"></strong><button type="button" class="copy mini">Copy</button></div>
+        <code class="secret-value"></code>
+        <small>Shown only now. Save it before you leave this page.</small>
+      </div>
+      <details>
+        <summary>Viewer links</summary>
+        <div class="viewer-keys"></div>
+      </details>
     </article>
   </template>
 </body>

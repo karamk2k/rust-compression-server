@@ -2,18 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
   <title>{{STREAM_TITLE}} · Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="/assets/app/app.css">
 </head>
 <body class="live-watch">
   <main class="watch-shell">
-    <div class="live-label"><span></span> LIVE</div>
+    <header class="watch-head">
+      <div class="watch-brand"><span class="mark" aria-hidden="true">K</span><span>k2k</span></div>
+      <span id="live-badge" class="live-badge" data-state="connecting"><span aria-hidden="true"></span><span class="live-text">Connecting</span></span>
+    </header>
     <h1>{{STREAM_TITLE}}</h1>
     <div class="player-frame">
       <video id="live-player" class="video-js vjs-big-play-centered" controls playsinline preload="auto" data-stream-id="{{STREAM_ID}}"></video>
     </div>
-    <p id="player-status">Connecting to the live stream…</p>
+    <p id="player-status" role="status">Connecting to the live stream…</p>
+    <p class="watch-foot">This private link was shared with you. Please don't pass it on.</p>
   </main>
   <script type="module" src="/assets/app/live.js"></script>
 </body>

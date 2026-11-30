@@ -1,64 +1,221 @@
+/* Public live-stream watch page (web/live/watch.html). Uses the app tokens. */
 .live-watch {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #f5f7fb;
+  font-family: var(--font);
+  color: var(--text);
   color-scheme: dark;
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(circle at 50% -10%, #17374a, transparent 42%), #07090e;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
+
+.live-watch::before {
+  content: '';
+  position: fixed;
+  top: -300px;
+  left: 50%;
+  width: 1000px;
+  max-width: 100vw;
+  height: 560px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.1;
+  filter: blur(130px);
+  pointer-events: none;
+  z-index: -1;
+}
+
 .live-watch * {
   box-sizing: border-box;
 }
+
 .watch-shell {
-  width: min(1180px, calc(100% - 28px));
+  width: min(1180px, calc(100% - 32px));
   margin: auto;
-  padding: clamp(30px, 6vw, 72px) 0;
+  padding: 20px 0 48px;
 }
-.live-label {
+
+.watch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: clamp(24px, 5vw, 48px);
+}
+
+.watch-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+
+.watch-brand .mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.live-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #ff6d6d;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.15em;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--hairline);
 }
-.live-label span {
+
+.live-badge > span:first-child {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ff5555;
-  box-shadow: 0 0 13px #ff5555;
+  background: currentColor;
 }
+
+.live-badge[data-state='live'] {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.08);
+  border-color: rgba(248, 113, 113, 0.22);
+  font-weight: 600;
+}
+
+.live-badge[data-state='live'] > span:first-child {
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2);
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+.live-badge[data-state='waiting'] {
+  color: var(--warn);
+}
+
+.live-badge[data-state='offline'] {
+  color: var(--text-3);
+}
+
 .live-watch h1 {
-  font-size: clamp(27px, 4vw, 48px);
-  letter-spacing: -0.04em;
-  margin: 8px 0 24px;
+  font-size: clamp(28px, 5vw, 46px);
+  font-weight: 700;
+  letter-spacing: -1.4px;
+  line-height: 1.05;
+  margin: 0 0 20px;
+  overflow-wrap: anywhere;
 }
+
 .player-frame {
   overflow: hidden;
-  border: 1px solid #263449;
-  border-radius: 18px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
   background: #000;
-  box-shadow: 0 30px 80px #0008;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
 }
-.video-js {
+
+/* Friendly offline card instead of video.js's technical error text */
+.player-frame {
+  position: relative;
+}
+
+.live-watch .video-js .vjs-error-display {
+  display: none;
+}
+
+.player-frame[data-state='offline']::after {
+  content: 'Stream is offline';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(16px, 2.4vw, 20px);
+  font-weight: 600;
+  color: var(--text-2);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(124, 109, 255, 0.14), transparent 55%), #0b0b0e;
+  pointer-events: none;
+}
+
+.live-watch .video-js {
   width: 100%;
-  aspect-ratio: 16/9;
+  aspect-ratio: 16 / 9;
+  font-family: var(--font);
 }
-.video-js .vjs-big-play-button {
+
+.live-watch .video-js .vjs-big-play-button {
   border: 0;
   border-radius: 50%;
-  width: 70px;
-  height: 70px;
-  line-height: 70px;
-  background: #5ce1c5;
-  color: #06110f;
+  width: 72px;
+  height: 72px;
+  line-height: 72px;
+  margin-left: -36px;
+  margin-top: -36px;
+  background: var(--accent);
+  color: #fff;
+  transition:
+    transform 0.15s,
+    background 0.15s;
 }
-.video-js:hover .vjs-big-play-button {
-  background: #82f5dd;
+
+.live-watch .video-js:hover .vjs-big-play-button,
+.live-watch .video-js .vjs-big-play-button:focus {
+  background: #8b7eff;
+  transform: scale(1.05);
 }
+
+.live-watch .video-js .vjs-control-bar {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent);
+  height: 3.6em;
+  padding: 0 0.6em;
+}
+
+.live-watch .video-js .vjs-play-progress,
+.live-watch .video-js .vjs-volume-level {
+  background: var(--accent);
+}
+
+.live-watch .video-js .vjs-live-control,
+.live-watch .video-js .vjs-seek-to-live-control {
+  font-family: var(--font);
+}
+
 #player-status {
-  color: #8290a5;
-  margin: 14px 3px;
+  color: var(--text-2);
+  font-size: 14px;
+  margin: 14px 4px 0;
+}
+
+.watch-foot {
+  margin: 28px 4px 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 640px) {
+  .watch-shell {
+    width: calc(100% - 24px);
+    padding-top: 14px;
+  }
+
+  .player-frame {
+    border-radius: 16px;
+  }
 }
