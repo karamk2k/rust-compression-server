@@ -1,3 +1,5 @@
+// Shapes of the JSON returned by the Rust API. Keep in sync with the server.
+
 export interface MeResponse {
   id: number
   username: string
@@ -54,6 +56,26 @@ export interface PaginatedFilesResponse {
   has_more: boolean
 }
 
+export interface BatchFailure {
+  id: number
+  error: string
+}
+
+export interface MoveFilesResult {
+  moved_ids: number[]
+  failed: BatchFailure[]
+}
+
+export interface DeleteFilesResult {
+  deleted_ids: number[]
+  failed: BatchFailure[]
+}
+
+export interface UploadQueuedResponse {
+  job_id: number
+  status: string
+}
+
 export interface UploadJobStatus {
   id: number
   original_name: string
@@ -64,24 +86,4 @@ export interface UploadJobStatus {
   started_at: string | null
   finished_at: string | null
   updated_at: string
-}
-
-export type FileKind = 'image' | 'video' | 'doc' | 'audio' | 'other'
-
-export interface UploadTask {
-  localId: string
-  jobId?: number
-  name: string
-  status: 'queued' | 'uploading' | 'processing' | 'done' | 'failed'
-  error?: string
-}
-
-export type ToastType = 'ok' | 'error' | 'info'
-
-export interface ToastItem {
-  id: number
-  type: ToastType
-  title: string
-  message: string
-  timeoutMs: number
 }

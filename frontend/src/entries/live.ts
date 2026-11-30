@@ -13,11 +13,15 @@ if (element) {
     fluid: true,
     liveui: true,
     responsive: true,
-    html5: {vhs: {withCredentials: true}},
-    sources: [{src: `/hls/${streamId}.m3u8`, type: 'application/x-mpegURL'}],
+    html5: { vhs: { withCredentials: true } },
+    sources: [{ src: `/hls/${streamId}.m3u8`, type: 'application/x-mpegURL' }],
   })
-  player.on('playing', () => { if (status) status.textContent = 'Live' })
-  player.on('waiting', () => { if (status) status.textContent = 'Waiting for video…' })
+  player.on('playing', () => {
+    if (status) status.textContent = 'Live'
+  })
+  player.on('waiting', () => {
+    if (status) status.textContent = 'Waiting for video…'
+  })
   player.on('error', () => {
     if (status) status.textContent = 'The stream is offline or temporarily unavailable.'
   })

@@ -59,7 +59,8 @@ export class RealtimeClient {
     if (
       this.socket?.readyState === WebSocket.OPEN ||
       this.socket?.readyState === WebSocket.CONNECTING
-    ) return
+    )
+      return
 
     this.explicitlyClosed = false
     this.setStatus(this.retryCount > 0 ? 'reconnecting' : 'connecting')
@@ -187,10 +188,7 @@ export class RealtimeClient {
 
   private scheduleReconnect() {
     this.clearReconnectTimer()
-    const baseDelay = Math.min(
-      this.reconnectDelay * 2 ** this.retryCount,
-      this.maxReconnectDelay,
-    )
+    const baseDelay = Math.min(this.reconnectDelay * 2 ** this.retryCount, this.maxReconnectDelay)
     const delay = baseDelay * (0.8 + Math.random() * 0.4)
     this.retryCount += 1
     this.reconnectTimer = setTimeout(() => this.connect(), delay)

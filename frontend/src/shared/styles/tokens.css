@@ -1,0 +1,12 @@
+:root {
+  --bg: #edf2ff;
+  --panel: #ffffff;
+  --line: #dbe5ff;
+  --line-soft: #e8eeff;
+  --text: #111827;
+  --muted: #5b647a;
+  --primary: #2563eb;
+  --danger: #b91c1c;
+  --ok: #059669;
+  --shadow: 0 16px 34px rgba(16, 24, 40, 0.08);
+}

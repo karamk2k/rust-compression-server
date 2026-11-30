@@ -1,0 +1,146 @@
+/*
+ * Global element defaults and the small set of UI primitives shared by many
+ * components (buttons, cards, form fields, empty states). Everything else is
+ * scoped to its component.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Sora', 'Manrope', 'Segoe UI', sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 10% 20%, #dde7ff 0%, transparent 34%),
+    radial-gradient(circle at 92% 6%, #d6ecff 0%, transparent 28%), var(--bg);
+}
+
+button,
+a,
+input,
+select {
+  font-family: inherit;
+}
+
+/* Buttons and button-styled links */
+button,
+.ghost-link {
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+}
+
+.primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.ghost,
+.ghost-link {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* Panels */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.empty {
+  border: 1px dashed #93a2b8;
+  border-radius: 10px;
+  background: #f8faff;
+  color: #4b5563;
+  text-align: center;
+  padding: 20px;
+}
+
+.empty.small {
+  min-height: 140px;
+  display: grid;
+  place-items: center;
+}
+
+/* Placeholder tile for files without a visual preview */
+.fallback {
+  border: 2px solid #7c8aa0;
+  background: #e2e8f0;
+  color: #0f172a;
+  border-radius: 12px;
+  width: 86px;
+  height: 98px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fallback.large {
+  width: 140px;
+  height: 150px;
+}
+
+/* Form fields */
+.select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  min-width: 140px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.dialog-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 14px;
+}
+
+.dialog-input:focus {
+  outline: 2px solid rgba(37, 99, 235, 0.24);
+  border-color: #8ab3ff;
+}
+
+.field-error {
+  margin: 6px 0 0;
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.field-hint {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.confirm-message {
+  margin: 8px 0 0;
+  color: #334155;
+  font-size: 14px;
+}

@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import { useFileDragStore } from '@/features/files/fileDrag.store'
+import FolderRow from './FolderRow.vue'
+import { useFoldersStore } from './folders.store'
+import { useFolderNavigation } from './useFolderNavigation'
+import type { TreeFolder } from './useFolderTree'
+
+defineProps<{ node: TreeFolder }>()
+
+const folders = useFoldersStore()
+const drag = useFileDragStore()
+const { openFolder } = useFolderNavigation()
+</script>
+
+<template>
+  <li class="tree-item">
+    <FolderRow
+      :label="node.name"
+      :count="node.file_count"
+      :active="folders.currentFolderId === node.id"
+      :drop-target="drag.dropTarget === node.id"
+      @click="openFolder(node.id)"
+      @dragover.prevent="drag.enter(node.id)"
+      @dragleave="drag.leave(node.id)"
+      @drop.prevent="drag.drop(node.id)"
+    />
+
+    <ul v-if="node.children.length > 0" class="tree-list">
+      <FolderTreeNode v-for="child in node.children" :key="child.id" :node="child" />
+    </ul>
+  </li>
+</template>
+
+<style scoped>
+.tree-item {
+  margin-bottom: 6px;
+}
+
+.tree-list {
+  list-style: none;
+  margin: 8px 0 0 12px;
+  padding: 0 0 0 8px;
+  border-left: 1px dashed #cedcff;
+}
+</style>
