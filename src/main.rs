@@ -6,6 +6,7 @@ mod db;
 mod events;
 mod file_compressor;
 mod folder_watcher;
+mod link_preview;
 mod logging;
 mod models;
 mod pages;

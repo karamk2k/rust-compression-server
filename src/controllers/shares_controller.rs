@@ -8,8 +8,9 @@ use serde_json::json;
 
 use crate::app_state::AppState;
 use crate::auth::authenticated_user_id;
+use crate::link_preview::{is_preview_bot, preview_page, public_origin};
 use crate::pages::share_not_found_page;
-use crate::services::file_service::FileService;
+use crate::services::file_service::{FileService, has_preview_image};
 use crate::services::file_share_service::FileShareService;
 
 #[derive(Debug, Deserialize)]
@@ -22,6 +23,8 @@ pub struct CreateShareRequest {
 #[derive(Debug, Deserialize)]
 pub struct ViewShareQuery {
     download: Option<String>,
+    /// `?preview=image` returns the small picture used in link cards.
+    preview: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -158,6 +161,7 @@ pub async fn view_shared_file(
     Path(uuid): Path<String>,
     Query(query): Query<ViewShareQuery>,
     State(state): State<AppState>,
+    headers: HeaderMap,
 ) -> Response {
     let wants_download = matches!(query.download.as_deref(), Some("1") | Some("true"));
     let file_share_service = FileShareService::new(state.db.clone());
@@ -191,6 +195,40 @@ pub async fn view_shared_file(
         state.r2_storage.clone(),
         state.upload_dir.clone(),
     );
+
+    let wants_preview_image = query.preview.as_deref() == Some("image");
+    if wants_preview_image || (!wants_download && is_preview_bot(&headers)) {
+        let file = match file_service.get_file_by_id(share.file_id).await {
+            Ok(Some(file)) => file,
+            Ok(None) => return share_not_found_page(),
+            Err(error) => {
+                return json_response(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    json!({ "error": format!("failed to load file: {}", error) }),
+                );
+            }
+        };
+
+        if wants_preview_image {
+            return match file_service.preview_image_bytes(&file).await {
+                Ok(Some(bytes)) => bytes_response("preview.jpg", "image/jpeg", bytes, false),
+                Ok(None) => json_response(
+                    StatusCode::NOT_FOUND,
+                    json!({ "error": "preview not available for this file type" }),
+                ),
+                Err(error) => json_response(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    json!({ "error": format!("preview failed: {}", error) }),
+                ),
+            };
+        }
+
+        if let Some(origin) = public_origin(&headers) {
+            let page_url = format!("{origin}/share/{}", share.uuid);
+            let image_url = has_preview_image(&file).then(|| format!("{page_url}?preview=image"));
+            return preview_page(&file.original_name, &page_url, image_url.as_deref());
+        }
+    }
 
     match file_service.view_file_bytes(share.file_id).await {
         Ok(Some((file_name, bytes))) => bytes_response(

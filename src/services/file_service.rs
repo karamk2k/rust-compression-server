@@ -301,6 +301,48 @@ impl FileService {
         Ok(Some((file_name, bytes)))
     }
 
+    /// JPEG for a share link's preview card: a downscaled copy of an image, or
+    /// a video's stored thumbnail. `None` when the file has no picture.
+    pub async fn preview_image_bytes(&self, file: &FileRecord) -> Result<Option<Vec<u8>>> {
+        if !has_preview_image(file) {
+            return Ok(None);
+        }
+
+        if let Some(path) = &file.thumbnail_path {
+            let bytes = if R2StorageService::is_r2_path(path) {
+                self.r2_required()?.get_object_bytes(path).await?
+            } else {
+                tokio::fs::read(path).await?
+            };
+            return Ok(Some(bytes));
+        }
+
+        let Some((_, original)) = self.view_file_bytes(file.id).await? else {
+            return Ok(None);
+        };
+        let id = Uuid::new_v4();
+        let ext = file_extension(&file.original_name);
+        let source = self.upload_dir.join(format!(".preview-{id}.{ext}"));
+        let output = self.upload_dir.join(format!(".preview-{id}.out.jpg"));
+
+        let result = async {
+            tokio::fs::write(&source, &original).await?;
+            if !self
+                .media_transcoder
+                .generate_preview_image(&source, &output)
+                .await?
+            {
+                return Ok(None);
+            }
+            Ok(Some(tokio::fs::read(&output).await?))
+        }
+        .await;
+
+        let _ = tokio::fs::remove_file(&source).await;
+        let _ = tokio::fs::remove_file(&output).await;
+        result
+    }
+
     pub async fn delete_file_by_id(&self, file_id: i64, user_id: i64) -> Result<bool> {
         let Some(file) = self.get_file_by_id(file_id).await? else {
             return Ok(false);
@@ -366,6 +408,15 @@ impl FileService {
             .as_ref()
             .ok_or_else(|| anyhow!("R2 storage is not configured"))
     }
+}
+
+/// Whether [`FileService::preview_image_bytes`] can produce a picture.
+pub fn has_preview_image(file: &FileRecord) -> bool {
+    file.thumbnail_path.is_some()
+        || matches!(
+            file_extension(&file.original_name).as_str(),
+            "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp"
+        )
 }
 
 fn sanitize_filename(name: &str) -> String {

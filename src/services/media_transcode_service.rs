@@ -79,6 +79,42 @@ impl MediaTranscodeService {
         Ok(valid)
     }
 
+    /// A JPEG at most 600px wide, small enough for chat apps to use in a link
+    /// card (WhatsApp drops large preview images).
+    pub async fn generate_preview_image(
+        &self,
+        input_path: &Path,
+        output_path: &Path,
+    ) -> Result<bool> {
+        if !self.enabled {
+            return Ok(false);
+        }
+
+        let _permit = THUMBNAIL_JOBS.acquire().await?;
+        let mut command = Command::new(&self.ffmpeg_bin);
+        command
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
+            .arg(input_path)
+            .args([
+                "-frames:v",
+                "1",
+                "-vf",
+                "scale='min(600,iw)':-2",
+                "-q:v",
+                "5",
+            ])
+            .arg(output_path)
+            .kill_on_drop(true);
+
+        match timeout(Duration::from_secs(30), command.output()).await {
+            Ok(Ok(output)) if output.status.success() => Ok(true),
+            result => {
+                warn!(file = %input_path.display(), ?result, "preview image generation failed");
+                Ok(false)
+            }
+        }
+    }
+
     pub fn new(
         enabled: bool,
         ffmpeg_bin: String,
